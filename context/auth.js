@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import AuthService from '../services/AuthService';
+import { User } from '../models/User';
 
 const AuthContext = createContext({});
 
@@ -16,70 +18,53 @@ export const AuthProvider = ({ children }) => {
     const userData = localStorage.getItem('user');
 
     if (token && userData) {
-      setUser(JSON.parse(userData));
+      try {
+        setUser(new User(JSON.parse(userData)));
+      } catch (e) {
+        console.error("Failed to parse user data", e);
+        // localStorage.removeItem('user');
+        // localStorage.removeItem('token');
+      }
     }
     setLoading(false);
   }, []);
 
   const login = async (nic, password) => {
-    try {
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/login/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nic, password }),
-      });
+    const result = await AuthService.login(nic, password);
 
-      const data = await response.json();
-
-      if (data.access) {
-        localStorage.setItem('token', data.access);
-        // If user data is not returned by the view, decoding the token or fetching user details might be needed.
-        // But our serializer returns 'user' object.
-        if (data.user) {
-          localStorage.setItem('user', JSON.stringify(data.user));
-          setUser(data.user);
-        }
-        return { success: true };
-      } else {
-        return { success: false, error: data.detail || 'Login failed' };
-      }
-    } catch (error) {
-      return { success: false, error: 'Login failed' };
+    if (result.success) {
+      localStorage.setItem('token', result.accessToken);
+      localStorage.setItem('refresh', result.refreshToken);
+      localStorage.setItem('user', JSON.stringify(result.user));
+      setUser(result.user);
+      return { success: true };
+    } else {
+      return { success: false, error: result.error };
     }
   };
 
   const register = async (userData) => {
-    try {
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/register/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData),
-      });
+    const result = await AuthService.register(userData);
 
-      const data = await response.json();
-
-      // ✅ success = token exists
-      if (response.ok && data.access) {
-        localStorage.setItem('token', data.access);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
-        return { success: true };
-      }
-
-      // ❌ validation errors
-      return {
-        success: false,
-        error: data.detail || JSON.stringify(data),
-      };
-
-    } catch (error) {
-      return { success: false, error: 'Registration failed' };
+    if (result.success) {
+      localStorage.setItem('token', result.accessToken);
+      localStorage.setItem('refresh', result.refreshToken);
+      localStorage.setItem('user', JSON.stringify(result.user));
+      setUser(result.user);
+      return { success: true };
+    } else {
+      return { success: false, error: result.error };
     }
   };
 
+  const logout = async () => {
+    const refreshToken = localStorage.getItem('refresh');
+    if (refreshToken) {
+      await AuthService.logout(refreshToken);
+    }
 
-  const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('refresh');
     localStorage.removeItem('user');
     setUser(null);
     router.push('/login');

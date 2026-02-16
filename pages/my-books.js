@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/auth';
+import { useMyBooks } from '../hooks/useMyBooks';
 
 export default function MyBooksPage() {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
-
-  const [myBooks, setMyBooks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { myBooks, loading, error, returnBook, fetchMyBooks } = useMyBooks();
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -16,79 +15,23 @@ export default function MyBooksPage() {
       router.push('/login');
       return;
     }
-
-    fetchMyBooks();
   }, [isAuthenticated, router]);
 
-  const fetchMyBooks = async () => {
-    setLoading(true);
-    setMessage('');
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setMessage('You are not authenticated. Please log in.');
-        router.push('/login');
-        return;
-      }
-
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/my-books/', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`HTTP ${response.status}: ${text}`);
-      }
-
-      const data = await response.json();
-      setMyBooks(data.books || []);
-    } catch (error) {
-      console.error('Error fetching my books:', error);
-      setMessage('Failed to fetch your books. Please try again.');
-      setMyBooks([]);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (error) {
+      setMessage(`Error: ${error}`);
     }
-  };
+  }, [error]);
+
 
   const handleReturn = async (bookId) => {
     if (!confirm('Are you sure you want to return this book?')) return;
 
-    setMessage('');
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setMessage('You are not authenticated. Please log in.');
-        router.push('/login');
-        return;
-      }
-
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/return/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ book_id: bookId })
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(`HTTP ${response.status}: ${text}`);
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        setMessage('Book returned successfully!');
-        fetchMyBooks(); // refresh list
-      } else {
-        setMessage(`Error: ${data.error || 'Unknown error'}`);
-      }
-    } catch (error) {
-      console.error('Error returning book:', error);
-      setMessage('Failed to return book. Please try again.');
+    const result = await returnBook(bookId);
+    if (result.success) {
+      setMessage('Book returned successfully!');
+    } else {
+      setMessage(`Error: ${result.error}`);
     }
   };
 
@@ -135,20 +78,21 @@ export default function MyBooksPage() {
 
             <div className="books-grid">
               {myBooks.map(book => (
-                <div key={book.borrow_id} className="book-item">
-                  <h3>ID:{book.id}</h3>
-                  <h3>{book.book_title}</h3>
+                <div key={book.id} className="book-item">
+                  <h3>{book.title}</h3>
                   <div className="book-meta">
-                    <div><strong>Author:</strong> {book.book_author}</div>
-                    <div>
-                      <strong>Borrowed on:</strong>{' '}
-                      {new Date(book.borrowed_date).toLocaleDateString()}
-                    </div>
+                    <div><strong>Author:</strong> {book.author}</div>
+                    {book.borrowed_date && (
+                      <div>
+                        <strong>Borrowed on:</strong>{' '}
+                        {new Date(book.borrowed_date).toLocaleDateString()}
+                      </div>
+                    )}
                   </div>
 
                   <div className="book-actions">
                     <button
-                      onClick={() => handleReturn(book.book)}
+                      onClick={() => handleReturn(book.id)}
                       className="btn"
                     >
                       Return Book

@@ -12,7 +12,7 @@ const BookCard = ({ book, onBorrow, onReturn, userBooks }) => {
       alert('Please login to borrow books');
       return;
     }
-    
+
     if (confirm(`Borrow "${book.title}"?`)) {
       setLoading(true);
       await onBorrow(book.id);
@@ -37,32 +37,32 @@ const BookCard = ({ book, onBorrow, onReturn, userBooks }) => {
         {book.price && <div><strong>Price:</strong> ${book.price}</div>}
         <div>
           <strong>Status:</strong>{' '}
-          <span className={`status ${book.in_stock ? 'status-available' : 'status-unavailable'}`}>
-            {book.in_stock ? 'Available' : 'Not Available'}
+          <span className={`status ${book.inStock ? 'status-available' : 'status-unavailable'}`}>
+            {book.inStock ? 'Available' : 'Not Available'}
           </span>
         </div>
       </div>
-      
+
       {book.description && (
         <p style={{ margin: '10px 0', fontSize: '14px', color: '#666' }}>
           {book.description}
         </p>
       )}
-      
+
       <div className="book-actions">
         {isAuthenticated ? (
           <>
-            {book.in_stock && !hasBook ? (
-              <button 
-                onClick={handleBorrow} 
+            {book.inStock && !hasBook ? (
+              <button
+                onClick={handleBorrow}
                 disabled={loading}
                 className="btn btn-success"
               >
                 {loading ? 'Processing...' : 'Borrow Book'}
               </button>
             ) : hasBook ? (
-              <button 
-                onClick={handleReturn} 
+              <button
+                onClick={handleReturn}
                 disabled={loading}
                 className="btn"
               >

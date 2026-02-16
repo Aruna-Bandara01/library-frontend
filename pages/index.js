@@ -1,97 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import BookCard from '../components/BookCard';
-
 import { useAuth } from '../context/auth';
-import { books, borrow } from '../lib/api';
+import { useBooks } from '../hooks/useBooks';
+import { useMyBooks } from '../hooks/useMyBooks';
 
 export default function HomePage() {
   const { user, isAuthenticated } = useAuth();
-  const [bookList, setBookList] = useState([]);
-  const [myBooks, setMyBooks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { books: bookList, loading: booksLoading, fetchBooks, borrowBook } = useBooks();
+  const { myBooks, fetchMyBooks, returnBook } = useMyBooks();
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    fetchBooks();
-    if (isAuthenticated) {
-      fetchMyBooks();
-    }
-  }, [isAuthenticated]);
-
-  const fetchBooks = async () => {
-    try {
-      const response = await books.getAll();
-      setBookList(response.data);
-    } catch (error) {
-      console.error('Error fetching books:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchMyBooks = async () => {
-    try {
-      const response = await borrow.getMyBooks();
-      setMyBooks(response.data.books || []);
-    } catch (error) {
-      console.error('Error fetching my books:', error);
-    }
-  };
-
   const handleBorrow = async (bookId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/borrow/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ book_id: bookId })
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setMessage('Book borrowed successfully!');
-        fetchBooks();
-        fetchMyBooks();
-      } else {
-        setMessage(`Error: ${data.error}`);
-      }
-    } catch (error) {
-      setMessage('Failed to borrow book');
+    if (!isAuthenticated) {
+      setMessage('Please log in to borrow books.');
+      return;
+    }
+    const result = await borrowBook(bookId);
+    if (result.success) {
+      setMessage('Book borrowed successfully!');
+      fetchMyBooks();
+    } else {
+      setMessage(`Error: ${result.error}`);
     }
   };
 
   const handleReturn = async (bookId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/return/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ book_id: bookId })
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setMessage('Book returned successfully!');
-        fetchBooks();
-        fetchMyBooks();
-      } else {
-        setMessage(`Error: ${data.error}`);
-      }
-    } catch (error) {
-      setMessage('Failed to return book');
+    const result = await returnBook(bookId);
+    if (result.success) {
+      setMessage('Book returned successfully!');
+      fetchBooks();
+    } else {
+      setMessage(`Error: ${result.error}`);
     }
   };
 
-  if (loading) {
+  if (booksLoading) {
     return (
       <div>
         <Navbar />
@@ -122,7 +66,7 @@ export default function HomePage() {
 
         {isAuthenticated ? (
           <div className="card mb-20">
-            <h3>Welcome back, {user?.username}!</h3>
+            <h3>Welcome back, {user?.fullName}!</h3>
             <p>You have {myBooks.length} book(s) borrowed.</p>
           </div>
         ) : (

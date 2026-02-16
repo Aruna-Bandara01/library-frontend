@@ -1,118 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/auth';
 import BookCard from '../components/BookCard';
+import { useBooks } from '../hooks/useBooks';
+import { useMyBooks } from '../hooks/useMyBooks';
 
 export default function BooksPage() {
   const { isAuthenticated } = useAuth();
-  const [bookList, setBookList] = useState([]);
-  const [myBooks, setMyBooks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { books: bookList, loading: booksLoading, fetchBooks, borrowBook } = useBooks();
+  const { myBooks, loading: myBooksLoading, fetchMyBooks, returnBook } = useMyBooks();
+
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    fetchBooks();
-    if (isAuthenticated) {
-      fetchMyBooks();
-    }
-  }, [isAuthenticated]);
-
-  const fetchBooks = async () => {
-    try {
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/books/');
-      const data = await response.json();
-      setBookList(Array.isArray(data) ? data : data.books || []);
-    } catch (error) {
-      console.error('Error fetching books:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchMyBooks = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/my-books/', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-      const data = await response.json();
-      setMyBooks(data.books || []);
-    } catch (error) {
-      console.error('Error fetching my books:', error);
-    }
-  };
-
   const handleBorrow = async (bookId) => {
-    try {
-      const token = localStorage.getItem('token');
-
-      if (!token) {
-        setMessage('Token not found. Please login again.');
-        return;
-      }
-
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/borrow/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ book_id: bookId })
-      });
-
-      console.log("STATUS:", response.status);
-
-      const text = await response.text();
-      console.log("RAW RESPONSE:", text);
-
-      if (!response.ok) {
-        setMessage(`Error ${response.status}`);
-        return;
-      }
-
-      const data = JSON.parse(text);
-
-      if (data.success) {
-        setMessage('Book borrowed successfully!');
-        fetchBooks();
-        fetchMyBooks();
-      } else {
-        setMessage(`Error: ${data.error}`);
-      }
-
-    } catch (error) {
-      console.error("BORROW ERROR:", error);
-      setMessage('Failed to borrow book');
+    if (!isAuthenticated) {
+      setMessage('Please log in to borrow books.');
+      return;
+    }
+    const result = await borrowBook(bookId);
+    if (result.success) {
+      setMessage('Book borrowed successfully!');
+      fetchMyBooks(); // Update my books list
+    } else {
+      setMessage(`Error: ${result.error}`);
     }
   };
-
 
   const handleReturn = async (bookId) => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch('http://127.0.0.1:8000/api/cbv/return/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ book_id: bookId })
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setMessage('Book returned successfully!');
-        fetchBooks();
-        fetchMyBooks();
-      } else {
-        setMessage(`Error: ${data.error}`);
-      }
-    } catch (error) {
-      setMessage('Failed to return book');
+    const result = await returnBook(bookId);
+    if (result.success) {
+      setMessage('Book returned successfully!');
+      fetchBooks(); // Update availability
+    } else {
+      setMessage(`Error: ${result.error}`);
     }
   };
 
@@ -121,7 +42,7 @@ export default function BooksPage() {
     book.author?.toLowerCase().includes(search.toLowerCase())
   );
 
-  if (loading) {
+  if (booksLoading) {
     return (
       <div>
         <Navbar />
@@ -161,7 +82,7 @@ export default function BooksPage() {
 
         {isAuthenticated && (
           <div style={{ marginBottom: '20px' }}>
-            <a href="/my-books" className="btn">View My Borrowed Books</a>
+            <a href="/my-books" className="btn">View My Borrowed Books ({myBooks.length})</a>
           </div>
         )}
 
