@@ -5,6 +5,7 @@ import { useAuth } from '../context/auth';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
+    nic: '',
     username: '',
     email: '',
     password: '',
@@ -36,13 +37,13 @@ export default function RegisterPage() {
     setLoading(true);
 
     const result = await register(formData);
-    
+
     if (result.success) {
       router.push('/');
     } else {
       setError(result.error);
     }
-    
+
     setLoading(false);
   };
 
@@ -51,21 +52,31 @@ export default function RegisterPage() {
       <Navbar />
       <div className="register-container">
         <h1>Register</h1>
-        
+
         {error && <div className="alert alert-error">{error}</div>}
-        
+
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Username *</label>
+            <label>NIC *</label>
+            <input
+              type="text"
+              name="nic"
+              value={formData.nic}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Username</label>
             <input
               type="text"
               name="username"
               value={formData.username}
               onChange={handleChange}
-              required
             />
           </div>
-          
+
           <div className="form-group">
             <label>Email *</label>
             <input
@@ -76,7 +87,7 @@ export default function RegisterPage() {
               required
             />
           </div>
-          
+
           <div className="form-group">
             <label>Password *</label>
             <input
@@ -88,7 +99,7 @@ export default function RegisterPage() {
             />
           </div>
 
-            <div className="form-group">
+          <div className="form-group">
             <label>Password2 *</label>
             <input
               type="password2"
@@ -98,7 +109,7 @@ export default function RegisterPage() {
               required
             />
           </div>
-          
+
           <div className="form-group">
             <label>First Name</label>
             <input
@@ -108,7 +119,7 @@ export default function RegisterPage() {
               onChange={handleChange}
             />
           </div>
-          
+
           <div className="form-group">
             <label>Last Name</label>
             <input
@@ -118,17 +129,17 @@ export default function RegisterPage() {
               onChange={handleChange}
             />
           </div>
-          
-          <button 
-            type="submit" 
-            className="btn" 
+
+          <button
+            type="submit"
+            className="btn"
             disabled={loading}
             style={{ width: '100%' }}
           >
             {loading ? 'Creating account...' : 'Register'}
           </button>
         </form>
-        
+
         <div className="text-center mt-20">
           <p>Already have an account? <a href="/login">Login here</a></p>
         </div>

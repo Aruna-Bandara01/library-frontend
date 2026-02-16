@@ -46,13 +46,13 @@ export default function HomePage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ book_id: bookId })
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         setMessage('Book borrowed successfully!');
         fetchBooks();
@@ -72,13 +72,13 @@ export default function HomePage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ book_id: bookId })
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         setMessage('Book returned successfully!');
         fetchBooks();
@@ -109,8 +109,8 @@ export default function HomePage() {
         {message && (
           <div className={`alert ${message.includes('Error') ? 'alert-error' : 'alert-success'}`}>
             {message}
-            <button 
-              onClick={() => setMessage('')} 
+            <button
+              onClick={() => setMessage('')}
               style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}
             >
               ×
@@ -119,7 +119,7 @@ export default function HomePage() {
         )}
 
         <h1 style={{ marginBottom: '20px' }}>Welcome to Library System</h1>
-        
+
         {isAuthenticated ? (
           <div className="card mb-20">
             <h3>Welcome back, {user?.username}!</h3>
@@ -133,13 +133,13 @@ export default function HomePage() {
         )}
 
         <h2 style={{ marginBottom: '15px' }}>Available Books</h2>
-        
+
         {bookList.length === 0 ? (
           <div className="card">No books available</div>
         ) : (
           <div className="books-grid">
             {bookList.map(book => (
-              <BookCard 
+              <BookCard
                 key={book.id}
                 book={book}
                 onBorrow={handleBorrow}

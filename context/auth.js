@@ -14,30 +14,34 @@ export const AuthProvider = ({ children }) => {
     // Check if user is logged in
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
-    
+
     if (token && userData) {
       setUser(JSON.parse(userData));
     }
     setLoading(false);
   }, []);
 
-  const login = async (username, password) => {
+  const login = async (nic, password) => {
     try {
       const response = await fetch('http://127.0.0.1:8000/api/cbv/login/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ nic, password }),
       });
-      
+
       const data = await response.json();
-      
-      if (data.success) {
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        setUser(data.user);
+
+      if (data.access) {
+        localStorage.setItem('token', data.access);
+        // If user data is not returned by the view, decoding the token or fetching user details might be needed.
+        // But our serializer returns 'user' object.
+        if (data.user) {
+          localStorage.setItem('user', JSON.stringify(data.user));
+          setUser(data.user);
+        }
         return { success: true };
       } else {
-        return { success: false, error: data.error };
+        return { success: false, error: data.detail || 'Login failed' };
       }
     } catch (error) {
       return { success: false, error: 'Login failed' };
@@ -45,33 +49,33 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (userData) => {
-  try {
-    const response = await fetch('http://127.0.0.1:8000/api/cbv/register/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(userData),
-    });
+    try {
+      const response = await fetch('http://127.0.0.1:8000/api/cbv/register/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData),
+      });
 
-    const data = await response.json();
+      const data = await response.json();
 
-    // ✅ success = token exists
-    if (response.ok && data.token) {
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      setUser(data.user);
-      return { success: true };
+      // ✅ success = token exists
+      if (response.ok && data.access) {
+        localStorage.setItem('token', data.access);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        setUser(data.user);
+        return { success: true };
+      }
+
+      // ❌ validation errors
+      return {
+        success: false,
+        error: data.detail || JSON.stringify(data),
+      };
+
+    } catch (error) {
+      return { success: false, error: 'Registration failed' };
     }
-
-    // ❌ validation errors
-    return {
-      success: false,
-      error: data.detail || JSON.stringify(data),
-    };
-
-  } catch (error) {
-    return { success: false, error: 'Registration failed' };
-  }
-};
+  };
 
 
   const logout = () => {

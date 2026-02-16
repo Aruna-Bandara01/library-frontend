@@ -35,7 +35,7 @@ export default function BooksPage() {
       const token = localStorage.getItem('token');
       const response = await fetch('http://127.0.0.1:8000/api/cbv/my-books/', {
         headers: {
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         }
       });
       const data = await response.json();
@@ -46,48 +46,48 @@ export default function BooksPage() {
   };
 
   const handleBorrow = async (bookId) => {
-  try {
-    const token = localStorage.getItem('token');
+    try {
+      const token = localStorage.getItem('token');
 
-    if (!token) {
-      setMessage('Token not found. Please login again.');
-      return;
+      if (!token) {
+        setMessage('Token not found. Please login again.');
+        return;
+      }
+
+      const response = await fetch('http://127.0.0.1:8000/api/cbv/borrow/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ book_id: bookId })
+      });
+
+      console.log("STATUS:", response.status);
+
+      const text = await response.text();
+      console.log("RAW RESPONSE:", text);
+
+      if (!response.ok) {
+        setMessage(`Error ${response.status}`);
+        return;
+      }
+
+      const data = JSON.parse(text);
+
+      if (data.success) {
+        setMessage('Book borrowed successfully!');
+        fetchBooks();
+        fetchMyBooks();
+      } else {
+        setMessage(`Error: ${data.error}`);
+      }
+
+    } catch (error) {
+      console.error("BORROW ERROR:", error);
+      setMessage('Failed to borrow book');
     }
-
-    const response = await fetch('http://127.0.0.1:8000/api/cbv/borrow/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Token ${token}`
-      },
-      body: JSON.stringify({ book_id: bookId })
-    });
-
-    console.log("STATUS:", response.status);
-
-    const text = await response.text();
-    console.log("RAW RESPONSE:", text);
-
-    if (!response.ok) {
-      setMessage(`Error ${response.status}`);
-      return;
-    }
-
-    const data = JSON.parse(text);
-
-    if (data.success) {
-      setMessage('Book borrowed successfully!');
-      fetchBooks();
-      fetchMyBooks();
-    } else {
-      setMessage(`Error: ${data.error}`);
-    }
-
-  } catch (error) {
-    console.error("BORROW ERROR:", error);
-    setMessage('Failed to borrow book');
-  }
-};
+  };
 
 
   const handleReturn = async (bookId) => {
@@ -97,13 +97,13 @@ export default function BooksPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ book_id: bookId })
       });
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         setMessage('Book returned successfully!');
         fetchBooks();
@@ -139,8 +139,8 @@ export default function BooksPage() {
         {message && (
           <div className={`alert ${message.includes('Error') ? 'alert-error' : 'alert-success'}`}>
             {message}
-            <button 
-              onClick={() => setMessage('')} 
+            <button
+              onClick={() => setMessage('')}
               style={{ float: 'right', background: 'none', border: 'none', cursor: 'pointer' }}
             >
               ×
@@ -149,7 +149,7 @@ export default function BooksPage() {
         )}
 
         <h1 style={{ marginBottom: '20px' }}>All Books</h1>
-        
+
         <div className="search-box">
           <input
             type="text"
@@ -172,7 +172,7 @@ export default function BooksPage() {
         ) : (
           <div className="books-grid">
             {filteredBooks.map(book => (
-              <BookCard 
+              <BookCard
                 key={book.id}
                 book={book}
                 onBorrow={handleBorrow}

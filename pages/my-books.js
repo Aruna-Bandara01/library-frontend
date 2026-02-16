@@ -33,12 +33,12 @@ export default function MyBooksPage() {
 
       const response = await fetch('http://127.0.0.1:8000/api/cbv/my-books/', {
         headers: {
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         }
       });
 
       if (!response.ok) {
-        const text = await response.text(); 
+        const text = await response.text();
         throw new Error(`HTTP ${response.status}: ${text}`);
       }
 
@@ -69,7 +69,7 @@ export default function MyBooksPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Token ${token}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ book_id: bookId })
       });
@@ -158,7 +158,7 @@ export default function MyBooksPage() {
               ))}
             </div>
           </div>
-        )} 
+        )}
       </div>
     </div>
   );
