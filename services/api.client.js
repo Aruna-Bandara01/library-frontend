@@ -26,10 +26,9 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        // Handle specific status codes if needed (e.g., 401 logout)
+
         if (error.response && error.response.status === 401) {
-            // Optional: Trigger global logout or redirect
-            // console.warn('Unauthorized access');
+
         }
         return Promise.reject(error);
     }

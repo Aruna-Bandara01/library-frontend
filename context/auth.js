@@ -22,8 +22,7 @@ export const AuthProvider = ({ children }) => {
         setUser(new User(JSON.parse(userData)));
       } catch (e) {
         console.error("Failed to parse user data", e);
-        // localStorage.removeItem('user');
-        // localStorage.removeItem('token');
+
       }
     }
     setLoading(false);
